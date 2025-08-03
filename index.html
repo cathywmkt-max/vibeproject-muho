@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>咖啡廳篩選器</title>
+    <!-- 引入 Tailwind CSS 確保響應式和美觀的設計 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 自定義字體為 Inter */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f3f1;
+        }
+        /* 隱藏原生捲軸，但保留捲動功能 */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+        /* 增加陰影效果 */
+        .card {
+            transition: transform 0.2s ease-in-out;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        /* 篩選按鈕被選中時的樣式 */
+        .active-filter {
+            background-color: #CA8E82; /* 棕色 */
+            color: white;
+            border-color: #CA8E82;
+        }
+        /* 分頁按鈕被選中時的樣式 */
+        .active-tab {
+            border-bottom: 3px solid #CA8E82; /* 棕色 */
+            color: #CA8E82; /* 棕色 */
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 bg-stone-100">
+
+    <div id="app" class="max-w-4xl mx-auto space-y-8">
+        
+        <h1 class="text-4xl font-bold text-center text-gray-800">Cafe List ☕️✨</h1>
+
+        <!-- 分頁導覽列 -->
+        <div class="flex justify-center border-b-2 border-stone-200 mb-6">
+            <button id="add-cafe-tab" class="px-6 py-3 text-lg transition-colors duration-200 hover:text-stone-900 active-tab">
+                新增咖啡廳
+            </button>
+            <button id="filter-cafe-tab" class="px-6 py-3 text-lg text-[#CA8E82] transition-colors duration-200 hover:text-stone-900">
+                篩選咖啡廳
+            </button>
+        </div>
+
+        <!-- 新增咖啡廳分頁內容 -->
+        <div id="add-cafe-content" class="bg-white p-6 rounded-3xl shadow-lg border-2 border-stone-200">
+            <h2 class="text-2xl font-semibold mb-4 text-stone-700">新增咖啡廳</h2>
+            <form id="add-cafe-form" class="space-y-4">
+                <div>
+                    <label for="google-map-url" class="block text-sm font-medium text-stone-600">Google Map 網址</label>
+                    <input type="url" id="google-map-url" name="google-map-url" class="mt-1 block w-full rounded-xl border-stone-300 shadow-sm focus:border-[#CA8E82] focus:ring focus:ring-[#CA8E82] focus:ring-opacity-50 p-2" placeholder="例如：https://goo.gl/maps/..." required>
+                </div>
+                <div>
+                    <label for="cafe-name" class="block text-sm font-medium text-stone-600">咖啡廳名稱</label>
+                    <input type="text" id="cafe-name" name="cafe-name" class="mt-1 block w-full rounded-xl border-stone-300 shadow-sm focus:border-[#CA8E82] focus:ring focus:ring-[#CA8E82] focus:ring-opacity-50 p-2" placeholder="例如：蜷尾家甘味處" required>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-stone-600 mb-1">地點 (台南行政區)</label>
+                        <select id="cafe-location" name="cafe-location" class="block w-full rounded-xl border-stone-300 shadow-sm focus:border-[#CA8E82] focus:ring focus:ring-[#CA8E82] focus:ring-opacity-50 p-2" required>
+                            <option value="">請選擇...</option>
+                            <option value="中西區">中西區</option>
+                            <option value="東區">東區</option>
+                            <option value="南區">南區</option>
+                            <option value="北區">北區</option>
+                            <option value="安平區">安平區</option>
+                            <option value="安南區">安南區</option>
+                            <option value="永康區">永康區</option>
+                            <option value="新化區">新化區</option>
+                            <option value="仁德區">仁德區</option>
+                            <option value="歸仁區">歸仁區</option>
+                            <option value="善化區">善化區</option>
+                            <option value="新營區">新營區</option>
+                            <!-- 更多台南行政區... -->
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-stone-600 mb-1">性質</label>
+                        <select id="cafe-purpose" name="cafe-purpose" class="block w-full rounded-xl border-stone-300 shadow-sm focus:border-[#CA8E82] focus:ring focus:ring-[#CA8E82] focus:ring-opacity-50 p-2" required>
+                            <option value="">請選擇...</option>
+                            <option value="讀書辦公">讀書辦公</option>
+                            <option value="聊天放鬆">聊天放鬆</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-stone-600 mb-1">價位</label>
+                        <select id="cafe-price" name="cafe-price" class="block w-full rounded-xl border-stone-300 shadow-sm focus:border-[#CA8E82] focus:ring focus:ring-[#CA8E82] focus:ring-opacity-50 p-2" required>
+                            <option value="">請選擇...</option>
+                            <option value="小資">小資</option>
+                            <option value="高級">高級</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-2">
+                    <button type="submit" class="w-full bg-[#CA8E82] text-white font-bold py-3 px-6 rounded-full hover:bg-[#A47769] transition duration-300 shadow-md transform hover:scale-105">
+                        ✨ 儲存咖啡廳
+                    </button>
+                </div>
+                <div id="loading-indicator" class="hidden text-center text-stone-500 mt-2">
+                    <p>正在儲存中...</p>
+                </div>
+            </form>
+        </div>
+
+        <!-- 篩選咖啡廳分頁內容 -->
+        <div id="filter-cafe-content" class="bg-white p-6 rounded-3xl shadow-lg border-2 border-stone-200 hidden">
+            <h2 class="text-2xl font-semibold mb-4 text-stone-700">篩選咖啡廳</h2>
+            
+            <div id="filter-buttons" class="space-y-4 md:space-y-0 md:space-x-4 mb-6">
+                <!-- 地點篩選 -->
+                <div>
+                    <h3 class="text-lg font-medium text-stone-600 mb-2">地點</h3>
+                    <div id="location-filters" class="flex flex-wrap gap-2">
+                        <button data-filter-type="location" data-filter-value="all" class="filter-btn px-4 py-2 rounded-full border-2 border-[#CA8E82] bg-white text-[#CA8E82] font-semibold transition duration-200 hover:bg-[#CA8E82] hover:text-white active-filter">所有地區</button>
+                        <button data-filter-type="location" data-filter-value="中西區" class="filter-btn px-4 py-2 rounded-full border-2 border-[#CA8E82] bg-white text-[#CA8E82] font-semibold transition duration-200 hover:bg-[#CA8E82] hover:text-white">中西區</button>
+                        <button data-filter-type="location" data-filter-value="東區" class="filter-btn px-4 py-2 rounded-full border-2 border-[#CA8E82] bg-white text-[#CA8E82] font-semibold transition duration-200 hover:bg-[#CA8E82] hover:text-white">東區</button>
+                        <button data-filter-type="location" data-filter-value="安平區" class="filter-btn px-4 py-2 rounded-full border-2 border-[#CA8E82] bg-white text-[#CA8E82] font-semibold transition duration-200 hover:bg-[#CA8E82] hover:text-white">安平區</button>
+                        <!-- 更多地點篩選按鈕... -->
+                    </div>
+                </div>
+
+                <!-- 性質篩選 -->
+                <div>
+                    <h3 class="text-lg font-medium text-stone-600 mb-2">性質</h3>
+                    <div id="purpose-filters" class="flex flex-wrap gap-2">
+                        <button data-filter-type="purpose" data-filter-value="all" class="filter-btn px-4 py-2 rounded-full border-2 border-[#CA8E82] bg-white text-[#CA8E82] font-semibold transition duration-200 hover:bg-[#CA8E82] hover:text-white active-filter">所有性質</button>
+                        <button data-filter-type="purpose" data-filter-value="讀書辦公" class="filter-btn px-4 py-2 rounded-full border-2 border-[#CA8E82] bg-white text-[#CA8E82] font-semibold transition duration-200 hover:bg-[#CA8E82] hover:text-white">讀書辦公</button>
+                        <button data-filter-type="purpose" data-filter-value="聊天放鬆" class="filter-btn px-4 py-2 rounded-full border-2 border-[#CA8E82] bg-white text-[#CA8E82] font-semibold transition duration-200 hover:bg-[#CA8E82] hover:text-white">聊天放鬆</button>
+                    </div>
+                </div>
+
+                <!-- 價位篩選 -->
+                <div>
+                    <h3 class="text-lg font-medium text-stone-600 mb-2">價位</h3>
+                    <div id="price-filters" class="flex flex-wrap gap-2">
+                        <button data-filter-type="price" data-filter-value="all" class="filter-btn px-4 py-2 rounded-full border-2 border-[#CA8E82] bg-white text-[#CA8E82] font-semibold transition duration-200 hover:bg-[#CA8E82] hover:text-white active-filter">所有價位</button>
+                        <button data-filter-type="price" data-filter-value="小資" class="filter-btn px-4 py-2 rounded-full border-2 border-[#CA8E82] bg-white text-[#CA8E82] font-semibold transition duration-200 hover:bg-[#CA8E82] hover:text-white">小資</button>
+                        <button data-filter-type="price" data-filter-value="高級" class="filter-btn px-4 py-2 rounded-full border-2 border-[#CA8E82] bg-white text-[#CA8E82] font-semibold transition duration-200 hover:bg-[#CA8E82] hover:text-white">高級</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <button id="refresh-button" class="w-full bg-[#CA8E82] text-white font-bold py-3 px-6 rounded-full hover:bg-[#A47769] transition duration-300 shadow-md transform hover:scale-105">
+                    🔄 重新整理咖啡廳列表
+                </button>
+            </div>
+
+            <!-- 咖啡廳列表顯示區 -->
+            <div id="cafe-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- 咖啡廳卡片將在這裡動態生成 -->
+                <div id="placeholder-message" class="col-span-full text-center text-stone-500 py-10">
+                    <p>目前沒有咖啡廳資料，請新增一個！</p>
+                </div>
+            </div>
+
+            <!-- 加載提示 -->
+            <div id="status-message" class="text-center text-stone-500 mt-4">
+                <p>正在載入咖啡廳資料...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 刪除確認視窗 -->
+    <div id="delete-modal" class="fixed inset-0 bg-stone-600 bg-opacity-50 hidden items-center justify-center p-4">
+        <div class="bg-white p-6 rounded-xl shadow-lg w-full max-w-sm text-center space-y-4">
+            <p class="text-lg font-semibold">確定要刪除這間咖啡廳嗎？</p>
+            <p id="modal-cafe-name" class="text-stone-600 font-medium"></p>
+            <div class="flex justify-center space-x-4 mt-4">
+                <button id="confirm-delete-btn" class="px-6 py-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition duration-300">確定</button>
+                <button id="cancel-delete-btn" class="px-6 py-2 bg-stone-200 text-stone-800 rounded-full hover:bg-stone-300 transition duration-300">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Google Apps Script 的執行網址
+        const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbzHFO9rO02Vl_hNLXwPiTfb6O5F369bKI2yjXn8e7ass4h5QklyeSS64GlArMcaK2rLGA/exec';
+
+        // UI 元素
+        const addCafeForm = document.getElementById('add-cafe-form');
+        const cafeListContainer = document.getElementById('cafe-list');
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        const placeholderMessage = document.getElementById('placeholder-message');
+        const statusMessage = document.getElementById('status-message');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const refreshButton = document.getElementById('refresh-button');
+        const deleteModal = document.getElementById('delete-modal');
+        const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+        const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+        const modalCafeName = document.getElementById('modal-cafe-name');
+
+        const addCafeTabBtn = document.getElementById('add-cafe-tab');
+        const filterCafeTabBtn = document.getElementById('filter-cafe-tab');
+        const addCafeContent = document.getElementById('add-cafe-content');
+        const filterCafeContent = document.getElementById('filter-cafe-content');
+
+        // 當前篩選器狀態
+        let currentFilters = {
+            location: 'all',
+            purpose: 'all',
+            price: 'all'
+        };
+        let cafeData = [];
+        let cafeToDelete = null;
+
+        // 函式：從 Google Sheet 載入咖啡廳資料
+        async function loadCafes() {
+            statusMessage.textContent = '正在從 Google Sheet 載入資料...';
+            try {
+                const response = await fetch(`${GOOGLE_SHEET_API_URL}`);
+                if (!response.ok) {
+                    throw new Error(`HTTP 錯誤! 狀態碼: ${response.status}`);
+                }
+                const data = await response.json();
+                
+                console.log("從 Google Sheet 載入的原始資料:", data);
+
+                if (data && Array.isArray(data.cafes)) {
+                    cafeData = data.cafes;
+                    console.log("成功解析咖啡廳資料:", cafeData);
+                    if (cafeData.length > 0) {
+                        statusMessage.textContent = `成功載入 ${cafeData.length} 筆咖啡廳資料。`;
+                    } else {
+                        statusMessage.textContent = '成功載入資料，但目前沒有咖啡廳資訊。';
+                    }
+                } else {
+                    cafeData = [];
+                    console.error("從 Google Sheet 載入的資料格式不正確。請檢查您的 Apps Script 是否回傳了 { \"cafes\": [...] } 的 JSON 物件。");
+                    statusMessage.textContent = '資料載入失敗，格式不正確。請檢查主控台尋找更多資訊。';
+                }
+            } catch (error) {
+                console.error("載入資料失敗:", error);
+                statusMessage.textContent = `載入資料失敗：${error.message}，請檢查您的 Apps Script 部署狀態。`;
+            } finally {
+                updateCafeList();
+            }
+        }
+
+        // 函式：渲染咖啡廳列表
+        function updateCafeList() {
+            const filteredCafes = cafeData.filter(cafe => {
+                const locationMatch = currentFilters.location === 'all' || cafe.location === currentFilters.location;
+                const purposeMatch = currentFilters.purpose === 'all' || cafe.purpose === currentFilters.purpose;
+                const priceMatch = currentFilters.price === 'all' || cafe.price === currentFilters.price;
+                return locationMatch && purposeMatch && priceMatch;
+            });
+
+            if (filteredCafes.length === 0) {
+                placeholderMessage.classList.remove('hidden');
+            } else {
+                placeholderMessage.classList.add('hidden');
+            }
+            
+            cafeListContainer.innerHTML = filteredCafes.map(cafe => `
+                <div class="card bg-stone-50 rounded-2xl shadow-sm p-4 flex flex-col space-y-3 border-2 border-stone-200">
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-xl font-bold text-stone-800">${cafe.name}</h4>
+                        <!-- 新增刪除按鈕，並儲存咖啡廳名稱作為識別 -->
+                        <button class="delete-btn text-red-500 hover:text-red-700 transition duration-200" data-cafe-name="${cafe.name}">
+                            ❌ 刪除
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap gap-2 text-sm">
+                        <span class="bg-[#E0D8D5] text-gray-800 px-3 py-1 rounded-full font-semibold">${cafe.location}</span>
+                        <span class="bg-[#D3C6C2] text-gray-800 px-3 py-1 rounded-full font-semibold">${cafe.purpose}</span>
+                        <span class="bg-[#EDE8E5] text-gray-800 px-3 py-1 rounded-full font-semibold">${cafe.price}</span>
+                    </div>
+                    <a href="${cafe.googleMapUrl}" target="_blank" class="text-[#CA8E82] hover:text-[#A47769] font-medium transition duration-200">
+                        在 Google Maps 上開啟 →
+                    </a>
+                </div>
+            `).join('');
+        }
+        
+        // 函式：刪除指定的咖啡廳
+        async function deleteCafe(cafeName) {
+            statusMessage.textContent = `正在刪除 ${cafeName} ...`;
+            try {
+                const response = await fetch(GOOGLE_SHEET_API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ action: 'delete', name: cafeName })
+                });
+
+                console.log("POST 請求已送出 (刪除)，回傳結果：", response);
+                statusMessage.textContent = '刪除成功！正在重新整理列表...';
+                await loadCafes(); // 刪除後重新載入列表
+
+            } catch (error) {
+                console.error("刪除資料失敗:", error);
+                statusMessage.textContent = `刪除資料失敗：${error.message}`;
+            }
+        }
+
+        // 處理篩選按鈕點擊
+        filterButtons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                const type = e.target.dataset.filterType;
+                const value = e.target.dataset.filterValue;
+
+                document.querySelectorAll(`[data-filter-type="${type}"]`).forEach(btn => {
+                    btn.classList.remove('active-filter', 'bg-[#CA8E82]', 'text-white');
+                    btn.classList.add('bg-white', 'text-[#CA8E82]', 'border-[#CA8E82]');
+                });
+                
+                e.target.classList.add('active-filter', 'bg-[#CA8E82]', 'text-white');
+                e.target.classList.remove('bg-white', 'text-[#CA8E82]', 'border-[#CA8E82]');
+
+                currentFilters[type] = value;
+                updateCafeList();
+            });
+        });
+
+        // 處理新增表單提交
+        addCafeForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            loadingIndicator.classList.remove('hidden');
+            statusMessage.textContent = '正在將資料儲存到 Google Sheet...';
+
+            const newCafe = {
+                action: 'add',
+                name: document.getElementById('cafe-name').value,
+                googleMapUrl: document.getElementById('google-map-url').value,
+                location: document.getElementById('cafe-location').value,
+                purpose: document.getElementById('cafe-purpose').value,
+                price: document.getElementById('cafe-price').value
+            };
+
+            try {
+                const response = await fetch(GOOGLE_SHEET_API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors', // 處理 CORS 限制
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(newCafe)
+                });
+                
+                console.log("POST 請求已送出，回傳結果：", response);
+                
+                addCafeForm.reset(); // 清空表單
+                statusMessage.textContent = '儲存成功！請點擊「重新整理」以更新列表。';
+
+            } catch (error) {
+                console.error("儲存資料失敗:", error);
+                statusMessage.textContent = `儲存資料失敗：${error.message}`;
+            } finally {
+                loadingIndicator.classList.add('hidden');
+            }
+        });
+        
+        // 處理刪除按鈕點擊（使用事件代理）
+        cafeListContainer.addEventListener('click', (e) => {
+            if (e.target.classList.contains('delete-btn')) {
+                const cafeName = e.target.dataset.cafeName;
+                cafeToDelete = cafeName;
+                modalCafeName.textContent = cafeName;
+                deleteModal.style.display = 'flex';
+            }
+        });
+
+        // 刪除確認視窗的事件處理
+        confirmDeleteBtn.addEventListener('click', () => {
+            if (cafeToDelete) {
+                deleteCafe(cafeToDelete);
+                cafeToDelete = null; // 重置
+                deleteModal.style.display = 'none';
+            }
+        });
+
+        cancelDeleteBtn.addEventListener('click', () => {
+            cafeToDelete = null; // 重置
+            deleteModal.style.display = 'none';
+        });
+
+        // 處理重新整理按鈕
+        refreshButton.addEventListener('click', loadCafes);
+
+        // 處理分頁切換
+        addCafeTabBtn.addEventListener('click', () => {
+            addCafeTabBtn.classList.add('active-tab');
+            filterCafeTabBtn.classList.remove('active-tab');
+            addCafeContent.classList.remove('hidden');
+            filterCafeContent.classList.add('hidden');
+        });
+
+        filterCafeTabBtn.addEventListener('click', () => {
+            filterCafeTabBtn.classList.add('active-tab');
+            addCafeTabBtn.classList.remove('active-tab');
+            addCafeContent.classList.add('hidden');
+            filterCafeContent.classList.remove('hidden');
+            loadCafes(); // 切換到篩選分頁時重新載入資料
+        });
+
+        // 頁面啟動時執行
+        window.addEventListener('load', () => {
+            // 預設顯示新增咖啡廳分頁
+            addCafeTabBtn.classList.add('active-tab');
+            addCafeContent.classList.remove('hidden');
+            filterCafeContent.classList.add('hidden');
+        });
+    </script>
+</body>
+</html>
